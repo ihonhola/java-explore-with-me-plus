@@ -20,7 +20,7 @@ public class RequestMapper {
                 .id(request.getId())
                 .created(request.getCreated())
                 .event(request.getEvent().getId().intValue())
-                .requester(request.getRequester().getId().intValue())
+                .requester(request.getRequester().getId())
                 .status(request.getStatus())
                 .build();
     }

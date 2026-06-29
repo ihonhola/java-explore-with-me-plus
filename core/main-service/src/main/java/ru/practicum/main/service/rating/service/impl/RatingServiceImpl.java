@@ -118,7 +118,7 @@ public class RatingServiceImpl implements RatingService {
             return RatingMapper.toStatsDto(eventId, 0L, 0L);
         }
 
-        Object[] data = ratingData.get(0);
+        Object[] data = ratingData.getFirst();
         Long likes = ((Number) data[1]).longValue();
         Long dislikes = ((Number) data[2]).longValue();
 
