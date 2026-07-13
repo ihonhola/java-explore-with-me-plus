@@ -28,5 +28,5 @@ eureka:
   instance:
     preferIpAddress: true
     hostname: localhost
-    instance-id: "${spring.application.name}:${random.value}"
+    instance-id: "${eureka.instance.hostname}.${spring.application.name}:${random.value}"
     leaseRenewalIntervalInSeconds: 10

@@ -6,8 +6,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import ru.practicum.stat.dto.EndpointHitDto;
-import ru.practicum.stat.dto.ViewStatsDto;
+import ru.yandex.practicum.stat.dto.EndpointHitDto;
+import ru.yandex.practicum.stat.dto.ViewStatsDto;
 import ru.practicum.stat.server.service.StatServerService;
 
 import java.time.LocalDateTime;

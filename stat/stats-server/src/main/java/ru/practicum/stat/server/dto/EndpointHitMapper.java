@@ -2,7 +2,7 @@ package ru.practicum.stat.server.dto;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import ru.practicum.stat.dto.EndpointHitDto;
+import ru.yandex.practicum.stat.dto.EndpointHitDto;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class EndpointHitMapper {
