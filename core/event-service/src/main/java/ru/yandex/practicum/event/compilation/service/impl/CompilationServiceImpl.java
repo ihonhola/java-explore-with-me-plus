@@ -105,7 +105,6 @@ public class CompilationServiceImpl implements CompilationService {
     }
 
     // Вспомогательные методы
-
     private List<Event> getEventsByIds(List<Long> eventIds) {
         if (eventIds == null || eventIds.isEmpty()) {
             return Collections.emptyList();

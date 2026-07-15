@@ -28,7 +28,6 @@ public class EventMapper {
                 .createdOn(LocalDateTime.now())
                 .description(dto.getDescription())
                 .eventDate(dto.getEventDate())
-                //.initiator(initiator)
                 .initiatorId(initiator.getId().longValue())
                 .initiatorName(initiator.getName())
                 .paid(dto.getPaid())
@@ -97,7 +96,6 @@ public class EventMapper {
                 .category(CategoryMapper.toDto(event.getCategory()))
                 .confirmedRequests(0L)
                 .eventDate(event.getEventDate())
-                //.initiator(UserMapper.toShortDto(event.getInitiator()))
                 .initiator(event.getInitiatorId() != null ?
                         new UserShortDto(event.getInitiatorId(), event.getInitiatorName()) : null)
                 .paid(event.getPaid())
@@ -120,7 +118,6 @@ public class EventMapper {
         if (dto.getParticipantLimit() != null) event.setParticipantLimit(dto.getParticipantLimit());
         if (dto.getRequestModeration() != null) event.setRequestModeration(dto.getRequestModeration());
         if (dto.getTitle() != null) event.setTitle(dto.getTitle());
-        // stateAction обрабатывается отдельно в сервисе
     }
 
     public static void updateEventFromAdminRequest(Event event, UpdateEventAdminRequest dto, Category category) {
@@ -137,6 +134,5 @@ public class EventMapper {
         if (dto.getParticipantLimit() != null) event.setParticipantLimit(dto.getParticipantLimit());
         if (dto.getRequestModeration() != null) event.setRequestModeration(dto.getRequestModeration());
         if (dto.getTitle() != null) event.setTitle(dto.getTitle());
-        // stateAction обрабатывается отдельно
     }
 }
