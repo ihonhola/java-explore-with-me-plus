@@ -3,7 +3,7 @@ package ru.practicum.stat.server.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import ru.practicum.stat.dto.ViewStatsDto;
+import ru.yandex.practicum.stat.dto.ViewStatsDto;
 import ru.practicum.stat.server.dto.EndpointHit;
 
 import java.time.LocalDateTime;
@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface StatServerRepository extends JpaRepository<EndpointHit, Long> {
 
-    @Query("SELECT new ru.practicum.stat.dto.ViewStatsDto(e.app, e.uri, " +
+    @Query("SELECT new ru.yandex.practicum.stat.dto.ViewStatsDto(e.app, e.uri, " +
             "CASE WHEN :unique = true THEN COUNT(DISTINCT e.ip) ELSE COUNT(e.id) END) " +
             "FROM EndpointHit e " +
             "WHERE e.timestamp BETWEEN :start AND :end " +
@@ -21,7 +21,7 @@ public interface StatServerRepository extends JpaRepository<EndpointHit, Long> {
                                  @Param("end") LocalDateTime end,
                                  @Param("unique") boolean unique);
 
-    @Query("SELECT new ru.practicum.stat.dto.ViewStatsDto(e.app, e.uri, " +
+    @Query("SELECT new ru.yandex.practicum.stat.dto.ViewStatsDto(e.app, e.uri, " +
             "CASE WHEN :unique = true THEN COUNT(DISTINCT e.ip) ELSE COUNT(e.id) END) " +
             "FROM EndpointHit e " +
             "WHERE e.timestamp BETWEEN :start AND :end " +
