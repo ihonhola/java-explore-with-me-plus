@@ -51,6 +51,7 @@
         <module>core/user-service</module>
         <module>core/rating-service</module>
         <module>core/interaction-api</module>
+        <module>recommendations</module>
     </modules>
 
 	<build>

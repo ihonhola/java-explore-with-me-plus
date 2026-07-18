@@ -48,5 +48,5 @@ public class EventFullDto {
 
     private String title;
 
-    private Long views; // количество просмотров
+    private double rating; //рейтинг
 }

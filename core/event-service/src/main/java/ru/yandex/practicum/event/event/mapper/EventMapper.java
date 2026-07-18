@@ -45,7 +45,7 @@ public class EventMapper {
         return event;
     }
 
-    public static EventFullDto toFullDto(Event event, Long confirmedRequests, Long views) {
+    public static EventFullDto toFullDto(Event event, Long confirmedRequests, double rating) {
         EventFullDto dto = EventFullDto.builder()
                 .id(event.getId())
                 .annotation(event.getAnnotation())
@@ -54,7 +54,6 @@ public class EventMapper {
                 .createdOn(event.getCreatedOn())
                 .description(event.getDescription())
                 .eventDate(event.getEventDate())
-                //.initiator(UserMapper.toShortDto(event.getInitiator()))
                 .initiator(event.getInitiatorId() != null ?
                         new UserShortDto(event.getInitiatorId(), event.getInitiatorName()) : null)
                 .paid(event.getPaid())
@@ -63,7 +62,7 @@ public class EventMapper {
                 .requestModeration(event.getRequestModeration())
                 .state(event.getState())
                 .title(event.getTitle())
-                .views(views)
+                .rating(rating)
                 .build();
 
         if (event.getLocation() != null) {
@@ -73,19 +72,18 @@ public class EventMapper {
         return dto;
     }
 
-    public static EventShortDto toShortDto(Event event, Long confirmedRequests, Long views) {
+    public static EventShortDto toShortDto(Event event, Long confirmedRequests, double rating) {
         return EventShortDto.builder()
                 .id(event.getId())
                 .annotation(event.getAnnotation())
                 .category(CategoryMapper.toDto(event.getCategory()))
                 .confirmedRequests(confirmedRequests)
                 .eventDate(event.getEventDate())
-                //.initiator(UserMapper.toShortDto(event.getInitiator()))
                 .initiator(event.getInitiatorId() != null ?
                         new UserShortDto(event.getInitiatorId(), event.getInitiatorName()) : null)
                 .paid(event.getPaid())
                 .title(event.getTitle())
-                .views(views)
+                .rating(rating)
                 .build();
     }
 
@@ -100,7 +98,7 @@ public class EventMapper {
                         new UserShortDto(event.getInitiatorId(), event.getInitiatorName()) : null)
                 .paid(event.getPaid())
                 .title(event.getTitle())
-                .views(0L)
+                .rating(0.0)
                 .build();
     }
 

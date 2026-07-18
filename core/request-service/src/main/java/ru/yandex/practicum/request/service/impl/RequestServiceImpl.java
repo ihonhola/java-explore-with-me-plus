@@ -20,7 +20,10 @@ import ru.yandex.practicum.request.model.ParticipationRequest;
 import ru.yandex.practicum.interaction.model.RequestStatus;
 import ru.yandex.practicum.interaction.service.RequestService;
 import ru.yandex.practicum.request.repository.RequestRepository;
+import ru.yandex.practicum.stat.client.CollectorGrpcClient;
+import stats.service.collector.UserAction;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,6 +37,7 @@ public class RequestServiceImpl implements RequestService {
     private final RequestRepository requestRepository;
     private final UserFeignClient userFeignClient;
     private final EventFeignClient eventFeignClient;
+    private final CollectorGrpcClient collectorGrpcClient;
 
     @Override
     public List<ParticipationRequestDto> getUserRequests(Long userId) {
@@ -95,6 +99,8 @@ public class RequestServiceImpl implements RequestService {
 
         request = requestRepository.save(request);
         log.info("Заявка создана с id: {}", request.getId());
+
+        collectorGrpcClient.sendUserAction(userId, eventId, UserAction.ActionTypeProto.ACTION_REGISTER, Instant.now());
         return RequestMapper.toDto(request);
     }
 
