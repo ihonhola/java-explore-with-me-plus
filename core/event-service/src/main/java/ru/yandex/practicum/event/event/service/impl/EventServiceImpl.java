@@ -370,4 +370,9 @@ public class EventServiceImpl implements EventService {
                 .map(Recommendations.RecommendedEventProto::getScore)
                 .orElse(0.0);
     }
+
+    @Override
+    public List<Recommendations.RecommendedEventProto> getRecommendations(long userId) {
+        return analyzerGrpcClient.getRecommendationsForUser(userId, 10);
+    }
 }

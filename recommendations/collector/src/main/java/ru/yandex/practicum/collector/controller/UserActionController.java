@@ -8,11 +8,9 @@ import io.grpc.stub.StreamObserver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.devh.boot.grpc.server.service.GrpcService;
-import org.apache.avro.specific.SpecificRecordBase;
-import org.apache.kafka.clients.producer.Producer;
-import org.apache.kafka.clients.producer.ProducerRecord;
 import ru.practicum.ewm.stats.avro.ActionTypeAvro;
 import ru.practicum.ewm.stats.avro.UserActionAvro;
+import ru.yandex.practicum.collector.service.KafkaMessageSender;
 import stats.service.collector.UserActionControllerGrpc;
 import stats.service.collector.UserAction;
 import stats.service.collector.UserAction.ActionTypeProto;
@@ -24,7 +22,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class UserActionController extends UserActionControllerGrpc.UserActionControllerImplBase {
 
-    private final Producer<String, SpecificRecordBase> kafkaProducer;
+    private final KafkaMessageSender kafkaMessageSender;
 
     @Override
     public void collectUserAction(UserAction.UserActionProto request, StreamObserver<Empty> responseObserver) {
@@ -40,17 +38,7 @@ public class UserActionController extends UserActionControllerGrpc.UserActionCon
                     .setTimestamp(protoTimestampToInstant(request.getTimestamp()))
                     .build();
 
-            ProducerRecord<String, SpecificRecordBase> record =
-                    new ProducerRecord<>("stats.user-actions.v1", avro);
-
-            kafkaProducer.send(record, (metadata, exception) -> {
-                if (exception != null) {
-                    log.error("Failed to send user action to Kafka", exception);
-                } else {
-                    log.debug("User action sent to topic: {}, partition: {}, offset: {}",
-                            metadata.topic(), metadata.partition(), metadata.offset());
-                }
-            });
+            kafkaMessageSender.send("stats.user-actions.v1", avro);
 
             responseObserver.onNext(Empty.getDefaultInstance());
             responseObserver.onCompleted();

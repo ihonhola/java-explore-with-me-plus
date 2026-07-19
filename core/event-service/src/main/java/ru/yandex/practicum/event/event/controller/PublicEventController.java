@@ -20,7 +20,6 @@ import ru.yandex.practicum.interaction.dto.EventFullDto;
 import ru.yandex.practicum.interaction.dto.EventShortDto;
 import ru.yandex.practicum.interaction.exception.ConditionsNotMetException;
 import ru.yandex.practicum.interaction.service.EventService;
-import ru.yandex.practicum.stat.client.AnalyzerGrpcClient;
 import ru.yandex.practicum.stat.client.CollectorGrpcClient;
 import stats.service.collector.UserAction;
 import stats.service.dashboard.Recommendations;
@@ -38,7 +37,6 @@ public class PublicEventController {
 
     private final EventService eventService;
     private final CollectorGrpcClient collectorGrpcClient;
-    private final AnalyzerGrpcClient analyzerGrpcClient;
     private final RequestFeignClient requestFeignClient;
 
     @GetMapping
@@ -70,9 +68,8 @@ public class PublicEventController {
     }
 
     @GetMapping("/recommendations")
-    public List<Recommendations.RecommendedEventProto> getRecommendations(@RequestHeader(value = "X-EWM-USER-ID",
-            required = false) long userId) {
-        return analyzerGrpcClient.getRecommendationsForUser(userId, 10);
+    public List<Recommendations.RecommendedEventProto> getRecommendations(@RequestHeader(value = "X-EWM-USER-ID", required = false) long userId) {
+        return eventService.getRecommendations(userId);
     }
 
     @PutMapping("/{eventId}/like")

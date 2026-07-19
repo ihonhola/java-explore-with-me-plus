@@ -3,7 +3,6 @@ package ru.yandex.practicum.aggregator.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.avro.specific.SpecificRecordBase;
-import org.apache.kafka.clients.producer.Producer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.stereotype.Component;
 import ru.practicum.ewm.stats.avro.ActionTypeAvro;
@@ -26,7 +25,7 @@ public class SimilarityService {
     // firstEventId (min) -> (secondEventId (max) -> сумма min весов)
     private final Map<Long, Map<Long, Double>> pairMinSums = new HashMap<>();
 
-    private final Producer<String, SpecificRecordBase> kafkaProducer;
+    private final KafkaMessageSender kafkaMessageSender;
 
     public void process(UserActionAvro action) {
         log.info("Processing user action: userId={}, eventId={}, type={}",
@@ -95,10 +94,6 @@ public class SimilarityService {
                 new ProducerRecord<>("stats.events-similarity.v1", similarityAvro);
 
         log.info("Sending similarity: eventA={}, eventB={}, score={}", first, second, similarity);
-        kafkaProducer.send(record, (metadata, ex) -> {
-            if (ex != null) {
-                log.error("Failed to send similarity event", ex);
-            }
-        });
+        kafkaMessageSender.send("stats.events-similarity.v1", similarityAvro);
     }
 }

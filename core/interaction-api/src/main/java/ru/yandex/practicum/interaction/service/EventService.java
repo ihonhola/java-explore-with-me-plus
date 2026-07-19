@@ -7,6 +7,7 @@ import ru.yandex.practicum.interaction.dto.NewEventDto;
 import ru.yandex.practicum.interaction.dto.UpdateEventAdminRequest;
 import ru.yandex.practicum.interaction.dto.UpdateEventUserRequest;
 import ru.yandex.practicum.interaction.model.EventState;
+import stats.service.dashboard.Recommendations;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,4 +38,6 @@ public interface EventService {
     EventFullDto updateAdminEvent(Long eventId, UpdateEventAdminRequest dto);
 
     EventFullDto getEventById(Long eventId);
+
+    List<Recommendations.RecommendedEventProto> getRecommendations(long userId);
 }
