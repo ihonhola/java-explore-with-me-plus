@@ -8,12 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.interaction.dto.EventFullDto;
-import ru.yandex.practicum.interaction.dto.EventShortDto;
-import ru.yandex.practicum.interaction.dto.NewEventDto;
-import ru.yandex.practicum.interaction.dto.UpdateEventAdminRequest;
-import ru.yandex.practicum.interaction.dto.UpdateEventUserRequest;
-import ru.yandex.practicum.interaction.dto.UserDto;
+import ru.yandex.practicum.interaction.dto.*;
 import ru.yandex.practicum.event.model.Category;
 import ru.yandex.practicum.event.repository.CategoryRepository;
 import ru.yandex.practicum.event.event.mapper.EventMapper;
@@ -26,9 +21,11 @@ import ru.yandex.practicum.interaction.exception.ConflictException;
 import ru.yandex.practicum.interaction.exception.NotFoundException;
 import ru.yandex.practicum.interaction.client.RequestFeignClient;
 import ru.yandex.practicum.interaction.client.UserFeignClient;
+import ru.yandex.practicum.stat.client.AnalyzerGrpcClient;
 import ru.yandex.practicum.stat.client.StatsClient;
 import ru.yandex.practicum.stat.dto.EndpointHitDto;
 import ru.yandex.practicum.stat.dto.ViewStatsDto;
+import stats.service.dashboard.Recommendations;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -47,6 +44,7 @@ public class EventServiceImpl implements EventService {
     private final UserFeignClient userFeignClient;
     private final RequestFeignClient requestFeignClient;
     private final StatsClient statsClient;
+    private final AnalyzerGrpcClient analyzerGrpcClient;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -92,8 +90,8 @@ public class EventServiceImpl implements EventService {
         log.info("Получение события {} пользователя {}", eventId, userId);
         Event event = findEventByIdAndInitiator(eventId, userId);
         Long confirmedRequests = getConfirmedRequests(eventId);
-        Long views = getViewsForEvent(eventId, event.getPublishedOn() != null ? event.getPublishedOn() : event.getCreatedOn());
-        return EventMapper.toFullDto(event, confirmedRequests, views);
+        double rating = getRating(eventId);
+        return EventMapper.toFullDto(event, confirmedRequests, rating);
     }
 
     @Override
@@ -136,8 +134,8 @@ public class EventServiceImpl implements EventService {
         log.info("Событие {} обновлено", eventId);
 
         Long confirmedRequests = getConfirmedRequests(eventId);
-        Long views = getViewsForEvent(eventId, event.getPublishedOn() != null ? event.getPublishedOn() : event.getCreatedOn());
-        return EventMapper.toFullDto(event, confirmedRequests, views);
+        double rating = getRating(eventId);
+        return EventMapper.toFullDto(event, confirmedRequests, rating);
     }
 
     @Override
@@ -177,7 +175,7 @@ public class EventServiceImpl implements EventService {
         List<EventShortDto> result = enrichEventsWithStats(events, true);
 
         if (sort != null && sort.equals("VIEWS")) {
-            result.sort((a, b) -> Long.compare(b.getViews(), a.getViews()));
+            result.sort((a, b) -> Double.compare(b.getRating(), a.getRating()));
         }
 
         saveHit(request);
@@ -200,9 +198,9 @@ public class EventServiceImpl implements EventService {
         }
 
         Long confirmedRequests = getConfirmedRequests(eventId);
-        Long views = getViewsForEvent(eventId, event.getPublishedOn() != null ? event.getPublishedOn() : event.getCreatedOn());
+        double rating = getRating(eventId);
 
-        return EventMapper.toFullDto(event, confirmedRequests, views);
+        return EventMapper.toFullDto(event, confirmedRequests, rating);
     }
 
     @Override
@@ -259,8 +257,8 @@ public class EventServiceImpl implements EventService {
         log.info("Событие {} обновлено администратором", eventId);
 
         Long confirmedRequests = getConfirmedRequests(eventId);
-        Long views = getViewsForEvent(eventId, event.getPublishedOn() != null ? event.getPublishedOn() : event.getCreatedOn());
-        return EventMapper.toFullDto(event, confirmedRequests, views);
+        double rating = getRating(eventId);
+        return EventMapper.toFullDto(event, confirmedRequests, rating);
     }
 
     private void checkUserExists(Long userId) {
@@ -309,20 +307,11 @@ public class EventServiceImpl implements EventService {
                         e -> requestFeignClient.countByEventIdAndStatus(e.getId(), "CONFIRMED")
                 ));
 
-        LocalDateTime earliestStart = events.stream()
-                .map(e -> e.getPublishedOn() != null ? e.getPublishedOn() : e.getCreatedOn())
-                .min(LocalDateTime::compareTo)
-                .orElse(LocalDateTime.now().minusYears(10));
-
-        List<String> uris = events.stream()
-                .map(e -> "/events/" + e.getId())
-                .collect(Collectors.toList());
-
-        List<ViewStatsDto> stats = statsClient.getStats(earliestStart, LocalDateTime.now(), uris, false);
-        Map<Long, Long> viewsMap = stats.stream()
+        List<Long> eventIds = events.stream().map(Event::getId).collect(Collectors.toList());
+        Map<Long, Double> ratingMap = analyzerGrpcClient.getInteractionsCount(eventIds).stream()
                 .collect(Collectors.toMap(
-                        v -> Long.parseLong(v.getUri().substring(v.getUri().lastIndexOf('/') + 1)),
-                        ViewStatsDto::getHits,
+                        Recommendations.RecommendedEventProto::getEventId,
+                        Recommendations.RecommendedEventProto::getScore,
                         (a, b) -> a
                 ));
 
@@ -330,7 +319,7 @@ public class EventServiceImpl implements EventService {
                 .map(e -> EventMapper.toShortDto(
                         e,
                         confirmedMap.getOrDefault(e.getId(), 0L),
-                        viewsMap.getOrDefault(e.getId(), 0L)))
+                        ratingMap.getOrDefault(e.getId(), 0.0)))
                 .collect(Collectors.toList());
     }
 
@@ -343,20 +332,11 @@ public class EventServiceImpl implements EventService {
             confirmedMap.put(event.getId(), count);
         }
 
-        LocalDateTime earliestStart = events.stream()
-                .map(e -> e.getPublishedOn() != null ? e.getPublishedOn() : e.getCreatedOn())
-                .min(LocalDateTime::compareTo)
-                .orElse(LocalDateTime.now().minusYears(10));
-
-        List<String> uris = events.stream()
-                .map(e -> "/events/" + e.getId())
-                .collect(Collectors.toList());
-
-        List<ViewStatsDto> stats = statsClient.getStats(earliestStart, LocalDateTime.now(), uris, false);
-        Map<Long, Long> viewsMap = stats.stream()
+        List<Long> eventIds = events.stream().map(Event::getId).collect(Collectors.toList());
+        Map<Long, Double> ratingMap = analyzerGrpcClient.getInteractionsCount(eventIds).stream()
                 .collect(Collectors.toMap(
-                        v -> Long.parseLong(v.getUri().substring(v.getUri().lastIndexOf('/') + 1)),
-                        ViewStatsDto::getHits,
+                        Recommendations.RecommendedEventProto::getEventId,
+                        Recommendations.RecommendedEventProto::getScore,
                         (a, b) -> a
                 ));
 
@@ -364,7 +344,7 @@ public class EventServiceImpl implements EventService {
                 .map(e -> EventMapper.toFullDto(
                         e,
                         confirmedMap.getOrDefault(e.getId(), 0L),
-                        viewsMap.getOrDefault(e.getId(), 0L)))
+                        ratingMap.getOrDefault(e.getId(), 0.0)))
                 .collect(Collectors.toList());
     }
 
@@ -374,8 +354,23 @@ public class EventServiceImpl implements EventService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Событие с id=" + eventId + " не найдено"));
         Long confirmedRequests = getConfirmedRequests(eventId);
-        Long views = getViewsForEvent(eventId,
-                event.getPublishedOn() != null ? event.getPublishedOn() : event.getCreatedOn());
-        return EventMapper.toFullDto(event, confirmedRequests, views);
+        double rating = getRating(eventId);
+        return EventMapper.toFullDto(event, confirmedRequests, rating);
+    }
+
+    private double getRating(Long eventId) {
+        List<Long> ids = List.of(eventId);
+        return analyzerGrpcClient.getInteractionsCount(ids).stream()
+                .findFirst()
+                .map(Recommendations.RecommendedEventProto::getScore)
+                .orElse(0.0);
+    }
+
+    @Override
+    public List<RecommendedEventDto> getRecommendations(long userId) {
+        return analyzerGrpcClient.getRecommendationsForUser(userId, 10)
+                .stream()
+                .map(proto -> new RecommendedEventDto(proto.getEventId(), proto.getScore()))
+                .collect(Collectors.toList());
     }
 }
