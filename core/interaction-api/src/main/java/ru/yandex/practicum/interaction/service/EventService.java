@@ -1,11 +1,7 @@
 package ru.yandex.practicum.interaction.service;
 
 import jakarta.servlet.http.HttpServletRequest;
-import ru.yandex.practicum.interaction.dto.EventFullDto;
-import ru.yandex.practicum.interaction.dto.EventShortDto;
-import ru.yandex.practicum.interaction.dto.NewEventDto;
-import ru.yandex.practicum.interaction.dto.UpdateEventAdminRequest;
-import ru.yandex.practicum.interaction.dto.UpdateEventUserRequest;
+import ru.yandex.practicum.interaction.dto.*;
 import ru.yandex.practicum.interaction.model.EventState;
 import stats.service.dashboard.Recommendations;
 
@@ -39,5 +35,5 @@ public interface EventService {
 
     EventFullDto getEventById(Long eventId);
 
-    List<Recommendations.RecommendedEventProto> getRecommendations(long userId);
+    List<RecommendedEventDto> getRecommendations(long userId);
 }

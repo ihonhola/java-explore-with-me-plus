@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ru.yandex.practicum.interaction.client.RequestFeignClient;
 import ru.yandex.practicum.interaction.dto.EventFullDto;
 import ru.yandex.practicum.interaction.dto.EventShortDto;
+import ru.yandex.practicum.interaction.dto.RecommendedEventDto;
 import ru.yandex.practicum.interaction.exception.ConditionsNotMetException;
 import ru.yandex.practicum.interaction.service.EventService;
 import ru.yandex.practicum.stat.client.CollectorGrpcClient;
@@ -68,7 +69,7 @@ public class PublicEventController {
     }
 
     @GetMapping("/recommendations")
-    public List<Recommendations.RecommendedEventProto> getRecommendations(@RequestHeader(value = "X-EWM-USER-ID", required = false) long userId) {
+    public List<RecommendedEventDto> getRecommendations(@RequestHeader(value = "X-EWM-USER-ID", required = false) long userId) {
         return eventService.getRecommendations(userId);
     }
 

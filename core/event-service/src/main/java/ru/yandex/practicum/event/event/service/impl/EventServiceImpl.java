@@ -8,12 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.interaction.dto.EventFullDto;
-import ru.yandex.practicum.interaction.dto.EventShortDto;
-import ru.yandex.practicum.interaction.dto.NewEventDto;
-import ru.yandex.practicum.interaction.dto.UpdateEventAdminRequest;
-import ru.yandex.practicum.interaction.dto.UpdateEventUserRequest;
-import ru.yandex.practicum.interaction.dto.UserDto;
+import ru.yandex.practicum.interaction.dto.*;
 import ru.yandex.practicum.event.model.Category;
 import ru.yandex.practicum.event.repository.CategoryRepository;
 import ru.yandex.practicum.event.event.mapper.EventMapper;
@@ -372,7 +367,10 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public List<Recommendations.RecommendedEventProto> getRecommendations(long userId) {
-        return analyzerGrpcClient.getRecommendationsForUser(userId, 10);
+    public List<RecommendedEventDto> getRecommendations(long userId) {
+        return analyzerGrpcClient.getRecommendationsForUser(userId, 10)
+                .stream()
+                .map(proto -> new RecommendedEventDto(proto.getEventId(), proto.getScore()))
+                .collect(Collectors.toList());
     }
 }
